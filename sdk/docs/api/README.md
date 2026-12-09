@@ -2,7 +2,7 @@
 
 # API reference
 
-Interface package `tessoa:plugin@0.2.0`. Every function exists in three forms that mean the same thing:
+Interface package `tessoa:plugin@0.2.1`. Every function exists in three forms that mean the same thing:
 
 | Form | Where | Example |
 |---|---|---|
@@ -33,6 +33,7 @@ Rust functions return `Result` where WIT does; TypeScript functions throw instea
 | Interface | Purpose |
 |---|---|
 | [pages-host](pages-host.md) | What the host does for a plugin's pages. |
+| [web-host](web-host.md) | Web pages: what a plugin sends to the web content of its pages. |
 
 ## Interfaces a plugin exports
 
@@ -42,6 +43,7 @@ Rust functions return `Result` where WIT does; TypeScript functions throw instea
 | [task-runner](task-runner.md) | What a worker runs. |
 | [columns](columns.md) | Values for the columns `[[columns]]` in `plugin.toml` declares, which the user can add to tessoa's file list. |
 | [pages](pages.md) | What a plugin with pages exports. |
+| [web](web.md) | Web pages: what the web content of a page sends to the plugin. |
 
 ## Engine internals
 

@@ -207,6 +207,27 @@ command for an action on the selected files. A plugin can have both.
   `--steps <scenario>`, whenever a check fails or the page may not look as
   intended.
 
+### Web pages
+
+A web page is a page whose content is HTML, CSS and scripts the plugin
+brings. Write one only for what nodes cannot draw (a chart, a canvas, an
+editor of rich text, a JavaScript library that does the job), and say so to
+the user: a page of nodes looks and behaves like tessoa and costs almost no
+memory; a web page costs tens of megabytes and only looks roughly like
+tessoa.
+
+- Start one with `tessoa-plugin new <dir> --lang ts --web --id <id>` and read
+  `sdk/docs/guide/web-pages.md`; `examples/md-notes-web-ts` is a complete one.
+- The plugin side is `defineWebPage` from `@tessoa/plugin-sdk`; the page imports
+  `tessoa` from `@tessoa/plugin-sdk/web`. Storage, websites, dropped files,
+  dialogs and the clipboard go through the plugin, with its permissions.
+- The page is offline and runs no code written inside the HTML: put scripts in
+  files. Use `<t-select>` and `data-tip`, never a select element or a title
+  attribute. Run `tessoa-plugin check` and fix every `problem:` and `warning:`
+  line about the web root.
+- Test the plugin side with `web-hello`, `web-send` and `expect-web-post` in page
+  scenarios, and the page itself in a browser with `@tessoa/plugin-sdk/web-mock`.
+
 ## Lists, long work and websites
 
 Three rules that decide how the plugin is built. Follow them from the start:
@@ -247,6 +268,7 @@ Columns for tessoa's file list are in `sdk/docs/guide/columns.md`
 |---|---|
 | Every function, per interface | `sdk/docs/api/README.md` and the pages it links |
 | Pages: the nodes, controls, keys, files, both languages | `sdk/docs/guide/pages.md` |
+| Web pages: HTML, CSS and scripts in place of nodes | `sdk/docs/guide/web-pages.md` |
 | Lists, tables, trees, rows, selection, `TreeModel` | `sdk/docs/guide/lists.md` |
 | Tasks: long work, progress, cancelling | `sdk/docs/guide/tasks.md` |
 | Connecting to websites | `sdk/docs/guide/network.md` |

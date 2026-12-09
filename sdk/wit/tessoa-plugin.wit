@@ -3,8 +3,9 @@
 // Version 0.2 covers context-menu commands that work on the files the user
 // selected; pages: whole tabs, or sections of the sidebar, that a plugin
 // describes and tessoa draws; long tasks that run beside the pages; columns
-// for tessoa's file list; settings that tessoa shows and keeps; and
-// connections to the websites a plugin lists.
+// for tessoa's file list; settings that tessoa shows and keeps;
+// connections to the websites a plugin lists; and, from 0.2.1, pages whose
+// content is a web page the plugin brings, talking to it in messages.
 //
 // Rules that every interface here follows:
 //
@@ -27,7 +28,7 @@
 //   is why every error type has a case that carries a message: reasons that
 //   later versions add arrive there.
 
-package tessoa:plugin@0.2.0;
+package tessoa:plugin@0.2.1;
 
 /// Plugin log. Lines go to the plugin log panel and the plugin log file.
 /// Available without declaring a permission.
@@ -1376,6 +1377,40 @@ world tessoa-plugin-pages {
     export pages;
 }
 
+/// Web pages: what a plugin sends to the web content of its pages. A page
+/// whose manifest entry names a `web` file shows that file, and the files
+/// beside it, in a browser view instead of a tree of nodes. The page still
+/// opens, renders, takes events and closes through `pages`; tessoa only
+/// reads the title and the state of its trees.
+interface web-host {
+    use pages-host.{page-id};
+
+    /// Send a message to the web content of a page: JSON text, at most
+    /// 1 MiB. tessoa delivers it once the content has loaded, in order. A
+    /// page that is not open, or is not a web page, drops it, and so does a
+    /// larger message; the plugin log says so.
+    post: func(page: page-id, data: string);
+}
+
+/// Web pages: what the web content of a page sends to the plugin.
+interface web {
+    use pages-host.{page-id};
+
+    /// A message from the web content of an open web page of this plugin:
+    /// JSON text, at most 1 MiB. An error goes to the plugin log; the page
+    /// stays open. The page is rendered again afterwards, like after an
+    /// event.
+    message: func(page: page-id, data: string) -> result<_, string>;
+}
+
+/// World for plugins with web pages: everything in `tessoa-plugin-pages`,
+/// plus the messages between the plugin and the web content of its pages.
+world tessoa-plugin-web {
+    include tessoa-plugin-pages;
+    import web-host;
+    export web;
+}
+
 /// Used by the JavaScript engine component only. Plugin authors never see it.
 interface script-source {
     /// The plugin's bundled JavaScript source, read by the host from the file
@@ -1385,6 +1420,6 @@ interface script-source {
 
 /// World for the JavaScript engine component.
 world tessoa-js-engine {
-    include tessoa-plugin-pages;
+    include tessoa-plugin-web;
     import script-source;
 }

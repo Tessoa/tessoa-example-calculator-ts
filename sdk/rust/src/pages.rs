@@ -197,6 +197,18 @@ pub trait Page: 'static {
     fn follow(&mut self, followed: &FollowState) {
         let _ = followed;
     }
+
+    /// For a web page (`web` in its `[[pages]]` entry): a message from its
+    /// web content, the JSON text it sent. Answer with
+    /// [`crate::web_host::post`]. An `Err` goes to the plugin log; the page
+    /// stays open, and every open page is rendered again afterwards. A web
+    /// page still renders: tessoa takes the title and the state of its tree
+    /// and draws the web content instead of the nodes. Needs the SDK's `web`
+    /// feature; without it this is never called.
+    fn message(&mut self, data: &str) -> Result<(), String> {
+        let _ = data;
+        Err("this page takes no messages: implement Page::message".to_string())
+    }
 }
 
 /// What happened, as [`Page::event`] receives it: what the user did on the
@@ -1688,6 +1700,7 @@ pub mod __private {
         fn rows(&self, list: &str, start: usize, count: usize) -> Vec<Row>;
         fn row_ids(&self, list: &str, start: usize, count: usize) -> Vec<String>;
         fn follow(&mut self, followed: &FollowState);
+        fn message(&mut self, data: &str) -> Result<(), String>;
     }
 
     impl<P: Page> Erased for P {
@@ -1714,6 +1727,9 @@ pub mod __private {
         }
         fn follow(&mut self, followed: &FollowState) {
             Page::follow(self, followed)
+        }
+        fn message(&mut self, data: &str) -> Result<(), String> {
+            Page::message(self, data)
         }
     }
 
@@ -1798,6 +1814,17 @@ pub mod __private {
         let mut open = take(page)?;
         let event = translate(&mut open.fields, ev);
         let result = open.page.event(event);
+        put(page, open);
+        refresh();
+        result
+    }
+
+    /// A message from the web content of a web page, to [`Page::message`];
+    /// every open page renders again afterwards.
+    #[cfg_attr(not(feature = "web"), allow(dead_code))]
+    pub fn web_message(page: PageId, data: &str) -> Result<(), String> {
+        let mut open = take(page)?;
+        let result = open.page.message(data);
         put(page, open);
         refresh();
         result
@@ -2017,6 +2044,7 @@ macro_rules! __export_pages {
 
             $crate::__tasks!(TessoaExportedPages; $($tasks)*);
             $crate::__columns!(TessoaExportedPages; $($columns)*);
+            $crate::__web_pages!(TessoaExportedPages);
 
             impl $crate::bindings::exports::tessoa::plugin::pages::Guest for TessoaExportedPages {
                 fn open(page: u64, kind: String, state: Option<Vec<u8>>, args: Option<Vec<u8>>) -> Result<(), String> {

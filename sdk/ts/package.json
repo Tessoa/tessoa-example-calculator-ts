@@ -1,23 +1,40 @@
 {
   "name": "@tessoa/plugin-sdk",
   "version": "0.1.0",
-  "description": "Type declarations and the JSX runtime for writing tessoa plugins in TypeScript",
+  "description": "Type declarations, the JSX runtime and the web page library for writing tessoa plugins in TypeScript",
   "private": true,
   "type": "module",
-  "types": "types/tessoa.d.ts",
+  "types": "index.d.ts",
   "exports": {
     ".": {
-      "types": "./types/tessoa.d.ts"
+      "types": "./index.d.ts",
+      "default": "./index.js"
     },
     "./jsx-runtime": {
       "types": "./jsx-runtime.d.ts",
       "default": "./jsx-runtime.js"
-    }
+    },
+    "./web": {
+      "types": "./web.d.ts",
+      "default": "./web.js"
+    },
+    "./web-mock": {
+      "types": "./web-mock.d.ts",
+      "default": "./web-mock.js"
+    },
+    "./kit.css": "./kit.css"
   },
   "files": [
     "types",
+    "index.js",
+    "index.d.ts",
     "jsx-runtime.js",
     "jsx-runtime.d.ts",
+    "web.js",
+    "web.d.ts",
+    "web-mock.js",
+    "web-mock.d.ts",
+    "kit.css",
     "README.md"
   ],
   "license": "SEE LICENSE IN README.md"

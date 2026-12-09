@@ -1,0 +1,250 @@
+/*
+ * @tessoa/plugin-sdk/kit.css: a small set of styles that make a web page look
+ * close to tessoa. It reads the variables tessoa writes on the root element
+ * and keeps up to date when the user changes the theme:
+ *
+ *   --tessoa-bg  --tessoa-surface  --tessoa-text  --tessoa-text-dim
+ *   --tessoa-accent  --tessoa-danger  --tessoa-border  --tessoa-radius
+ *   --tessoa-font-family  --tessoa-font-size
+ *
+ * plus color-scheme and the attributes data-tessoa-theme="light|dark" and
+ * data-tessoa-style. The values after each variable are used where there is
+ * none (a plain browser without @tessoa/plugin-sdk/web-mock). The look is
+ * tessoa's flat style; the other component styles are only approximated.
+ *
+ * Everything is plain element selectors and a few t- classes, so a page can
+ * take the file whole or copy what it needs.
+ */
+
+:root {
+  --t-bg: var(--tessoa-bg, #f8f9fb);
+  --t-surface: var(--tessoa-surface, #ffffff);
+  --t-text: var(--tessoa-text, #1b2027);
+  --t-text-dim: var(--tessoa-text-dim, #5f6b7a);
+  --t-accent: var(--tessoa-accent, #3b7fd4);
+  --t-danger: var(--tessoa-danger, #d14343);
+  --t-border: var(--tessoa-border, #d7dce3);
+  --t-radius: var(--tessoa-radius, 6px);
+  --t-gap: calc(var(--tessoa-font-size, 14px) * 0.6);
+  font-family: var(--tessoa-font-family, system-ui, "Segoe UI", sans-serif);
+  font-size: var(--tessoa-font-size, 14px);
+  line-height: 1.45;
+  color: var(--t-text);
+  background: var(--t-bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--t-text);
+  background: var(--t-bg);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--t-accent) 35%, transparent);
+}
+
+a {
+  color: var(--t-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--t-border);
+  margin: var(--t-gap) 0;
+}
+
+code,
+pre,
+kbd {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.92em;
+}
+
+:not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: calc(var(--t-radius) * 0.6);
+  background: color-mix(in srgb, var(--t-text) 8%, transparent);
+}
+
+pre {
+  margin: 0;
+  padding: var(--t-gap);
+  overflow: auto;
+  border-radius: var(--t-radius);
+  background: color-mix(in srgb, var(--t-text) 6%, transparent);
+}
+
+.t-dim {
+  color: var(--t-text-dim);
+}
+
+.t-danger {
+  color: var(--t-danger);
+}
+
+/* Cards and bars */
+
+.t-card {
+  padding: var(--t-gap);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius);
+  background: var(--t-surface);
+}
+
+.t-row {
+  display: flex;
+  align-items: center;
+  gap: var(--t-gap);
+}
+
+.t-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t-gap);
+}
+
+.t-grow {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Buttons */
+
+button,
+.t-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 2em;
+  padding: 0 0.85em;
+  font: inherit;
+  color: var(--t-text);
+  background: var(--t-surface);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius);
+  cursor: default;
+}
+
+button:hover:not(:disabled),
+.t-button:hover {
+  border-color: color-mix(in srgb, var(--t-accent) 60%, var(--t-border));
+}
+
+button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--t-text) 6%, var(--t-surface));
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+button.t-primary {
+  color: #fff;
+  background: var(--t-accent);
+  border-color: var(--t-accent);
+}
+
+button.t-danger {
+  color: #fff;
+  background: var(--t-danger);
+  border-color: var(--t-danger);
+}
+
+button.t-quiet {
+  background: transparent;
+  border-color: transparent;
+}
+
+button.t-quiet:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--t-text) 7%, transparent);
+}
+
+/* Fields */
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="url"],
+input[type="email"],
+input:not([type]),
+textarea {
+  font: inherit;
+  color: var(--t-text);
+  background: var(--t-surface);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius);
+  padding: 0.35em 0.6em;
+}
+
+textarea {
+  resize: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--t-text-dim);
+}
+
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"],
+progress {
+  accent-color: var(--t-accent);
+}
+
+/* Keyboard focus: tessoa's ring, only for the keyboard */
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--t-accent);
+  outline-offset: 1px;
+}
+
+/* <t-select>: the button is in its shadow tree and styled there from the
+   same variables; this sets its size and lets a page restyle it. */
+
+t-select {
+  min-width: 8em;
+}
+
+t-select::part(button):hover {
+  border-color: color-mix(in srgb, var(--t-accent) 60%, var(--t-border));
+}
+
+t-option {
+  display: none;
+}
+
+/* Elements with data-drop-files while files are dragged over them */
+
+[data-drop-files] {
+  border-radius: var(--t-radius);
+}
+
+.t-drop-over {
+  outline: 2px dashed var(--t-accent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--t-accent) 8%, transparent);
+}
+
+/* Scroll bars like tessoa's: thin and quiet */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--t-text) 28%, transparent) transparent;
+}

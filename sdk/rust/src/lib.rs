@@ -83,10 +83,20 @@ pub mod bindings {
         additional_derives: [PartialEq],
     });
 
-    #[cfg(feature = "pages")]
+    #[cfg(all(feature = "pages", not(feature = "web")))]
     wit_bindgen::generate!({
         path: "../wit",
         world: "tessoa-plugin-pages",
+        pub_export_macro: true,
+        default_bindings_module: "tessoa_plugin_sdk::bindings",
+        export_macro_name: "export_plugin",
+        additional_derives: [PartialEq],
+    });
+
+    #[cfg(feature = "web")]
+    wit_bindgen::generate!({
+        path: "../wit",
+        world: "tessoa-plugin-web",
         pub_export_macro: true,
         default_bindings_module: "tessoa_plugin_sdk::bindings",
         export_macro_name: "export_plugin",
@@ -100,9 +110,13 @@ pub mod bindings {
 pub mod raw {
     #[cfg(feature = "pages")]
     pub use crate::bindings::exports::tessoa::plugin::pages;
+    #[cfg(feature = "web")]
+    pub use crate::bindings::exports::tessoa::plugin::web;
     pub use crate::bindings::exports::tessoa::plugin::{columns, plugin, task_runner};
     #[cfg(feature = "pages")]
     pub use crate::bindings::tessoa::plugin::pages_host;
+    #[cfg(feature = "web")]
+    pub use crate::bindings::tessoa::plugin::web_host;
     pub use crate::bindings::tessoa::plugin::{
         clipboard, files, images, log, net, refs, settings, storage, task, tasks, ui,
     };
@@ -329,6 +343,7 @@ macro_rules! __export {
             $crate::__tasks!(TessoaExportedPlugin; $($tasks)*);
             $crate::__columns!(TessoaExportedPlugin; $($columns)*);
             $crate::__no_pages!(TessoaExportedPlugin);
+            $crate::__no_web!(TessoaExportedPlugin);
 
             #[cfg(target_arch = "wasm32")]
             $crate::bindings::export_plugin!(TessoaExportedPlugin with_types_in $crate::bindings);
@@ -508,6 +523,50 @@ macro_rules! __no_pages {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __no_pages {
+    ($exports:ident) => {};
+}
+
+// A plugin without web pages, built where the `web` feature is on: its
+// message function answers that it has none.
+#[cfg(feature = "web")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __no_web {
+    ($exports:ident) => {
+        impl $crate::bindings::exports::tessoa::plugin::web::Guest for $exports {
+            fn message(_page: u64, _data: String) -> Result<(), String> {
+                Err($crate::pages::__private::no_pages())
+            }
+        }
+    };
+}
+
+#[cfg(not(feature = "web"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __no_web {
+    ($exports:ident) => {};
+}
+
+// The message function of `export_pages!`: with the `web` feature, the
+// message goes to the page it is for.
+#[cfg(feature = "web")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __web_pages {
+    ($exports:ident) => {
+        impl $crate::bindings::exports::tessoa::plugin::web::Guest for $exports {
+            fn message(page: u64, data: String) -> Result<(), String> {
+                $crate::pages::__private::web_message(page, &data)
+            }
+        }
+    };
+}
+
+#[cfg(not(feature = "web"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __web_pages {
     ($exports:ident) => {};
 }
 
@@ -1123,10 +1182,31 @@ pub mod pages_host {
     }
 }
 
+/// What a plugin sends to the web content of its web pages: pages whose
+/// `[[pages]]` entry in `plugin.toml` names a `web` file. The content answers
+/// through [`crate::pages::Page::message`]. Needs the SDK's `web` feature.
+#[cfg(feature = "web")]
+pub mod web_host {
+    pub use crate::pages::PageId;
+
+    /// Send a message, JSON text of at most 1 MiB, to the web content of a
+    /// page. tessoa holds it until the content has loaded and delivers the
+    /// messages in order. A page that is not open or not a web page, or a
+    /// larger message, is dropped, and the plugin log says so.
+    pub fn post(page: PageId, data: &str) {
+        crate::raw::web_host::post(page, data)
+    }
+}
+
+#[cfg(feature = "web")]
+pub mod web;
+
 /// Everything a plugin usually needs. With the `pages` feature, the page
 /// building blocks are in `pages`; `use tessoa_plugin_sdk::pages::*;` brings
 /// them in.
 pub mod prelude {
+    #[cfg(feature = "web")]
+    pub use crate::web_host;
     pub use crate::{
         ColumnFile, ColumnValue, Columns, Plugin, PluginEvent, Task, TaskCtx, clipboard, export, export_pages, files,
         images, log, net, refs, settings, storage, task, tasks, ui,

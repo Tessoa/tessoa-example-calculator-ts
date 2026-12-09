@@ -685,6 +685,14 @@ declare namespace tessoa.pages {
      * any `await`: what changes after it shows at the next render.
      */
     follow?(state: S, followed: tessoa.pagesHost.FollowState): void;
+    /**
+     * For a web page, one whose `[[pages]]` entry names a `web` file: a
+     * message from its web content, the JSON text it sent. Answer with
+     * `tessoa.webHost.post(page, text)`. tessoa shows the web content
+     * instead of what `render` describes, and keeps the title and what
+     * `save` returns.
+     */
+    onMessage?(state: S, data: string): void;
     /** The page closed. */
     close?(state: S): void;
   }

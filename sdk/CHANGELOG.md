@@ -10,10 +10,87 @@ can call or export), Tool (the `tessoa-plugin` command-line tool and the
 runner it tests with) and Kit (the manual, the guides, the reference and the
 examples).
 
-## Unreleased
+## 0.2.2 (2026-12-09)
+
+### Tool
+
+- `package` takes in the web root of every web page, the directory of its
+  `web` file, whole but for hidden entries and `node_modules`. 0.2.1 left it
+  out, so a packaged web page showed nothing once installed. `package` also
+  refuses web pages that `check` fails: script inside the HTML, an `on...=`
+  attribute, a `javascript:` address or more than 2000 files in a web root.
+
+## 0.2.1 (2026-12-08)
+
+### Interface
+
+- 0.2.1 adds web pages: a page whose `[[pages]]` entry names a `web` file
+  shows that file, offline, instead of its tree. `web-host.post` sends JSON
+  text to the page's web content and `web.message` receives what it sends,
+  in the new world `tessoa-plugin-web`. Plugins built for 0.2.0 load as
+  before; one built for 0.2.1 that imports `web-host` needs a runner that
+  knows it.
+
+### Tool
+
+- The manifest's `web` key on a page names its HTML file. A path that leaves
+  the plugin directory, is not an `.html` file or does not exist leaves the
+  page out with a problem; a component that declares a web page without
+  exporting `web` fails the audit (`audit.web-not-exported`). A web page
+  with a `min-host` older than 0.33.1 is reported.
+- The runner tells tessoa 0.33.1 and later which pages are web pages, in a
+  frame after `Loaded`, and passes messages between the web content and the
+  plugin, at most 1 MiB each and 256 waiting per page.
+- The Rust SDK's `web` feature adds `web_host::post` and `Page::message`; a
+  script page answers in `onMessage(state, data)` and sends with
+  `tessoa.webHost.post`.
+- What a plugin posts to its web content is dropped, with one line in its
+  log, when tessoa is older than 0.33.1: such a tessoa knows neither web
+  pages nor the frame, and took it for a broken connection.
+- `init --web` and `new --web` start a TypeScript project from the skeleton
+  of a web page.
+- `check` reads the files of web pages: script written inside the HTML, an
+  `on...=` attribute, a `javascript:` address or more than 2000 files in a web
+  root is a problem; a select element, a title attribute, a date, time or
+  colour input or a datalist, whose pop-ups cover tessoa's menus, is a
+  warning. `build` prints both as warnings.
+- Page scenarios stand in for the web content of a web page: `web-hello`,
+  `web-send` and `web-drop-files` act, `expect-web-post` checks what the
+  plugin posted.
+- `defineWebPage` in the TypeScript SDK and `web::Web` in the Rust SDK define
+  a web page: the hello the page says when it has loaded (`onWebReady`), the
+  page's state kept with the session, files dropped on the page passed on as
+  references, the common errands (storage, websites, picking and reading
+  files, questions, opening a web address after tessoa asks, the clipboard)
+  carried out with the plugin's permissions, and one line in place of the
+  page where tessoa or the runner does not know web pages.
+- `@tessoa/plugin-sdk/web` is the library a web page imports: `tessoa.send`,
+  `onMessage`, `page.state`, the errands, `<t-select>` and `data-tip`, whose
+  pop-ups tessoa draws. `@tessoa/plugin-sdk/kit.css` styles a page from the
+  variables tessoa sets, and `@tessoa/plugin-sdk/web-mock` stands in for
+  tessoa in a plain browser.
+- Commands can name `"toolbar"` in `where`: tessoa offers them as buttons the
+  user puts on its bars, run on the selection of the bar's tab group. The
+  runner reports the place to tessoa as written.
+- A place in a command's `where` that the runner does not know no longer
+  rejects the whole manifest: it is left out and reported as a problem, so a
+  plugin written for a later tessoa still loads with the places it shares.
+- A command can name its own `icon` for its toolbar button, written like a
+  page icon; without one the button keeps the icon of the plugin's first
+  page that has one.
+- A command can name a key of the plugin's storage in `toggle`: its toolbar
+  button looks pressed while the storage holds the key. tessoa reads its own
+  copy of the storage, so the button is drawn without starting the plugin.
+  The runner sends both to tessoa 0.33.1 and later in a frame that follows
+  `Loaded`; an older tessoa is not sent it and shows the button as before.
 
 ### Kit
 
+- A guide to web pages, a section of the manual on when to write one, and
+  the Markdown notes example, a web page in TypeScript.
+- The manual describes toolbar buttons, and the hash files example offers
+  its command on the toolbar as well as in the context menu.
+- The manual describes command icons and toolbar buttons that stay pressed.
 - The calculator examples work out a whole expression, with brackets and
   multiplication before addition, and keep the last 50 results in a history;
   a click on one starts again from it.

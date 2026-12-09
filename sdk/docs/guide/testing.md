@@ -258,6 +258,9 @@ front, and no second one opens.
 | `cancel-task = 2` | Cancels a task, by its number (from 1, in the order the plugin started them) or its title, and waits until it has stopped. |
 | `set-setting = { id = "format", value = "us" }` | Changes one of the plugin's settings in tessoa. |
 | `drop-files = { onto = "zone", files = ["a.txt"] }` | Drops files of the scenario's folder on a drop zone that takes files. |
+| `web-hello = true` | For a web page ([web-pages.md](web-pages.md)): its web content has loaded and says the hello of the SDK's web library, `{"type":"sdk.hello","v":1}`. |
+| `web-send = { type = "ping" }` | For a web page: its web content sends this to the plugin. A table, or JSON text in a string: `web-send = '{"type":"ping","n":[1,2]}'`. Like every message from web content, it is not something the user did: a web address cannot be offered while it is handled. |
+| `web-drop-files = ["a.txt"]` | For a web page: drops files of the scenario's folder on its web content; the plugin gets them as references, as a drop on the zone `tessoa.web-drop`. |
 | `drop-item = { onto = "col-done", payload = "c3", before = "c1" }` | Drags the draggable node with this payload onto a drop zone that takes items, before the zone's child with the key `before`; without `before`, to the end. |
 | `answer = "ok"` | Answers the earliest question of the page that is still waiting: `ok` or `cancel`. |
 | `pick = "ok"` | Answers what tessoa shows for the earliest copy, move or move to the recycle bin the page started: the folder picker, or the confirmation. `"ok"`: every file is done. `"cancel"`: every file is skipped. A list such as `["done", "failed: in use"]`: these outcomes, one per file in order (`done`, `skipped: <why>`, `failed: <why>`). A transfer a command started is picked the same way and reports to no page. |
@@ -350,7 +353,8 @@ has the rows `row-1`, `row-2` for the first two files dropped on it.
 `expect-transfer`, `expect-dialog` and `expect-request` take one table;
 `expect-title`, `expect-clipboard`, `expect-focus`, `expect-open-url`,
 `expect-log` and `expect-error` take one string, `expect-created` a list of
-strings, `expect-open-settings` `true` or `false`.
+strings, `expect-open-settings` `true` or `false`. `expect-web-post` takes
+one table or string of JSON, or a list of them.
 
 | Key | Holds when |
 |---|---|
@@ -373,6 +377,7 @@ strings, `expect-open-settings` `true` or `false`.
 | `expect-created = ["out/report.csv"]` | The files the plugin created since the scenario began or the previous `expect-created`, in order, as paths in the scenario's folder. |
 | `expect-column = { column = "lines", files = ["a.txt"], values = [3] }` | Asks the plugin's column for the values of these files of the folder (default: every file, by name), as tessoa does for the rows of its file list, and checks them; a file the column's `when` leaves out shows nothing, and the plugin is not asked for it. A value is a text, a number, `""` for none, `{ size = 1024 }`, `{ date = "2026-10-15T08:00:00Z" }`, `{ text = "1920×1080", key = 2073600 }` for a text that sorts by a number. |
 | `expect-log = "fetched"` | A line of the log since the scenario began or the previous `expect-log` contains this. |
+| `expect-web-post = { type = "pong", n = 1 }` | The plugin posted to the web content of the page, since the scenario began or the previous `expect-web-post`, a message that contains this: an object with every key given, each with a value that contains the one given; an array of as many values; any other value equal. A table, or JSON text in a string, which can hold `null`: `'{"type":"sdk.welcome","state":null}'`. |
 
 `expect-text`, `expect-tree-contains`, `expect-children`, `expect-title`,
 `expect-dialog`, `expect-value`, `expect-rows`, `expect-selected` and

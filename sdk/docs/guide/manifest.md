@@ -53,8 +53,72 @@ them.
 |---|---|
 | `id` | Unique within the plugin, same character rules as the plugin id. This is the string `run-command` receives. |
 | `title` | The menu text; `title-zh` and the others for other languages (see [Texts in other languages](#texts-in-other-languages)). |
-| `where` | Where the command appears. This version knows `context-menu`. |
+| `where` | Where the command appears: `"context-menu"`, the menu of the selected files, and `"toolbar"`, a button the user can put on one of tessoa's bars (see [Toolbar buttons](#toolbar-buttons)). A command may name both. A place this version does not know is left out with a problem, so a manifest written for a later tessoa still loads here. |
 | `when` | Optional filter: `ext` (extensions without the dot; empty or absent means any file), `min-selected`, `max-selected`. |
+| `icon` | Optional: the icon of the command's toolbar button, written like a [page icon](#pages): a PNG or SVG file in the plugin, or a name from tessoa's icon set. |
+| `toggle` | Optional: a key of the plugin's [storage](#toolbar-buttons-that-stay-pressed). The toolbar button looks pressed while the storage holds it. |
+
+### Toolbar buttons
+
+A command with `"toolbar"` in `where` is offered in tessoa's toolbar
+settings, where the user adds it to a bar of their choice. tessoa draws the
+button from the manifest, with the command's title as its name and its
+`icon`; a command without one shows the icon of the plugin's first page that
+has one, and a puzzle piece when there is none. The plugin does not run
+until the button is clicked. A click runs the command
+on the files selected in the tab group the bar belongs to, the same way the
+context menu does, and `when` is checked at that moment: the command does
+not run on a selection it does not apply to. While the plugin is
+disabled or not installed, the button stays on the bar, greyed out.
+
+A tessoa that does not know toolbar buttons, with a runner that does, loads
+the plugin and offers the command in the places it knows. A runner of 0.2.0
+or earlier refuses the whole manifest. A plugin whose only commands are
+toolbar buttons should set `min-host` to the first tessoa that has them.
+
+```toml
+[[commands]]
+id = "hash-files"
+title = "Hash files"
+where = ["context-menu", "toolbar"]
+when = { min-selected = 1 }
+icon = "tag"
+```
+
+### Toolbar buttons that stay pressed
+
+A command that turns something on and off names a key of the plugin's
+storage in `toggle`. tessoa draws its button pressed while the storage holds
+that key, whatever the value, and released while it does not. The command
+keeps the key up to date itself, usually by flipping it each time it runs;
+any other part of the plugin, a page or a task, may set or remove it too.
+tessoa reads the state from its own copy of the storage, so drawing the
+button never starts the plugin, and the state survives a restart with the
+rest of the storage.
+
+```toml
+[[commands]]
+id = "watch"
+title = "Watch the folder"
+where = ["toolbar"]
+when = { min-selected = 0 }
+toggle = "watching"
+```
+
+```ts
+export function run(commandId: string): void {
+  if (commandId !== "watch") return;
+  if (tessoa.storage.get("watching")) tessoa.storage.remove("watching");
+  else tessoa.storage.set("watching", new Uint8Array());
+}
+```
+
+A greyed out button is never drawn pressed. The context menu shows such a
+command as usual, without a state.
+
+`icon` and `toggle` reach tessoa 0.33.1 and later. An older tessoa, with a
+runner that knows them, shows the button with the icon of a page and never
+pressed; a runner of 0.2.0 ignores both keys.
 
 ## `[[pages]]`
 
@@ -78,10 +142,31 @@ follow = false
 | `single` | Optional, `false` by default. `true` means one page of this kind per window: opening it again brings the one that is open to the front. Another window may open its own, showing the same data. |
 | `where` | Optional, `["tab"]` by default. Where the page opens from the extension page menus of the tab bar and of the file list, from the settings and from `pages-host.open`: `"tab"`, a new tab in the focused pane, or `"sidebar"`, a new section at the bottom of the sidebar. The first place in the list decides; the user can drag an open page between the tabs and the sidebar either way. Any other place is rejected. |
 | `follow` | Optional, `false` by default. `true` means the page shows what the user selects in one tab group: tessoa draws a chip above the page that names the group it follows ("Following group 2", "Following focus", "Pinned", "Following a tab"), the user changes it there, and the page hears of every change and of every file selected there. See [pages.md](pages.md#following-the-selection). A page without it stays as it was; a tessoa or a runner that does not know the key ignores it. |
+| `web` | Optional. Makes the page a web page: an `.html` file inside the plugin directory, written with `/`, such as `"ui/index.html"`, which tessoa shows in a browser view instead of the page's tree. The file's directory is the web root: the page can load the files under it and nothing else, and it is offline. A path written otherwise, or a file that is missing, leaves the page out with a problem; the rest of the plugin loads. See [Web pages](#web-pages). |
 
 A plugin with pages is built for the world `tessoa-plugin-pages`, which
 exports the page functions. Declaring pages in a component built without them
 is reported when the plugin is installed.
+
+### Web pages
+
+A page with `web` still opens, renders, takes events and closes like any
+page. tessoa takes the title and the state of its trees and draws the web
+content where the nodes would be; the nodes are what a tessoa without web
+pages shows, so a web page renders a line saying it needs a newer tessoa.
+The web content and the plugin talk in messages of JSON text, at most 1 MiB
+each: the plugin answers a message in `Page::message` (Rust, with the SDK's
+`web` feature, which builds for the world `tessoa-plugin-web`) or in
+`onMessage(state, data)` of the page's definition (TypeScript), and sends
+one with `web_host::post` or `tessoa.webHost.post`. A component built
+without the web interface is refused when it declares a web page. The SDK
+does most of this for you: `defineWebPage` in TypeScript and `web::Web` in
+Rust speak to the web library the page imports. How to write one:
+[web-pages.md](web-pages.md).
+
+tessoa shows web pages from 0.33.1 on. The runner tells an older tessoa
+nothing about them, and there the page opens as one drawn from its tree.
+A plugin with web pages whose `min-host` is older gets a problem saying so.
 
 ## `[[columns]]`
 
@@ -230,7 +315,8 @@ The parser reports that case, for `theme` as well. A table header such as
 - Unknown keys are ignored, so a manifest written for a newer version loads
   where it can. A missing `id` or `api` rejects the whole file.
 - A few mistakes leave the plugin working: a theme that cannot be used (the
-  pages show tessoa's colours), keys of `[theme]` that are ignored, a page
+  pages show tessoa's colours), keys of `[theme]` that are ignored, a place
+  in a command's `where` that this version does not know, a page or command
   icon tessoa does not know (it shows a puzzle piece), a setting written
   wrong (it is left out) or keys a setting does not use, a translation into a
   language tessoa does not show. `tessoa-plugin check` reports them and

@@ -1,4 +1,4 @@
-// Generated from wit/tessoa-plugin.wit (tessoa:plugin@0.2.0). Do not edit.
+// Generated from wit/tessoa-plugin.wit (tessoa:plugin@0.2.1). Do not edit.
 
 /// <reference path="pages.d.ts" />
 
@@ -796,6 +796,26 @@ declare namespace tessoa {
      * changes, tessoa renders the page again.
      */
     function followed(page: PageId): FollowState | undefined;
+  }
+
+  /**
+   * Web pages: what a plugin sends to the web content of its pages. A page
+   * whose manifest entry names a `web` file shows that file, and the files
+   * beside it, in a browser view instead of a tree of nodes. The page still
+   * opens, renders, takes events and closes through `pages`; tessoa only
+   * reads the title and the state of its trees.
+   */
+  namespace webHost {
+    /** See `tessoa.pagesHost.PageId`. */
+    type PageId = pagesHost.PageId;
+
+    /**
+     * Send a message to the web content of a page: JSON text, at most
+     * 1 MiB. tessoa delivers it once the content has loaded, in order. A
+     * page that is not open, or is not a web page, drops it, and so does a
+     * larger message; the plugin log says so.
+     */
+    function post(page: PageId, data: string): void;
   }
 
   /**
